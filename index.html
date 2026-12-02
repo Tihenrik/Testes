@@ -1,990 +1,163 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>PrintPro | Smart Studio</title>
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotofácil V4 — Painel de 100 concursos</title>
 <style>
-  :root{
-    --bg-color:#0f172a; --surface-color:#1e293b; --surface-2:#161f32;
-    --primary-color:#3b82f6; --primary-hover:#2563eb;
-    --success-color:#10b981; --danger-color:#ef4444; --warn-color:#f59e0b;
-    --text-main:#f8fafc; --text-muted:#94a3b8; --border-radius:16px;
-    --gap: clamp(10px, 2vw, 20px);
-  }
-  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;}
-  html,body{overflow-x:hidden;}
-  body{
-    background-color:var(--bg-color); color:var(--text-main);
-    display:flex; justify-content:center; min-height:100vh;
-    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  }
-  .app-container{
-    background-color:var(--surface-color); width:100%; max-width:960px;
-    border-radius:var(--border-radius); box-shadow:0 25px 50px -12px rgba(0,0,0,.5);
-    display:flex; flex-direction:column; overflow:hidden; border:1px solid rgba(255,255,255,.1);
-  }
-  .header{
-    padding: clamp(10px,2vw,15px) clamp(12px,3vw,20px); display:flex; justify-content:space-between;
-    align-items:center; flex-wrap:wrap; gap:8px;
-    border-bottom:1px solid rgba(255,255,255,.05);
-    background:linear-gradient(180deg, rgba(255,255,255,.05) 0%, transparent 100%);
-  }
-  .header h1{font-size:clamp(1.05rem,2.5vw,1.25rem); font-weight:600; display:flex; align-items:center; gap:10px;}
-  .header-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
-  .status-badge{
-    display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:20px;
-    font-size:.82rem; font-weight:500; background-color:rgba(239,68,68,.1); color:var(--danger-color);
-    transition:all .3s ease; white-space:nowrap;
-  }
-  .status-badge.connected{background-color:rgba(16,185,129,.1); color:var(--success-color);}
-  .icon-btn{
-    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); color:var(--text-muted);
-    width:36px; height:36px; border-radius:8px; display:none; align-items:center; justify-content:center; cursor:pointer;
-  }
-  .icon-btn.visible{display:inline-flex;}
-  .icon-btn:hover{color:var(--danger-color); border-color:var(--danger-color);}
-
-  .settings-bar{
-    display:flex; flex-wrap:wrap; gap:10px; padding: 10px clamp(12px,3vw,20px);
-    background:var(--surface-2); border-bottom:1px solid rgba(255,255,255,.05); font-size:.8rem;
-  }
-  .settings-bar label{display:flex; align-items:center; gap:6px; color:var(--text-muted); white-space:nowrap;}
-  .settings-bar select, .settings-bar input[type=text]{
-    background:var(--bg-color); color:var(--text-main); border:1px solid rgba(255,255,255,.1);
-    border-radius:6px; padding:5px 8px; font-size:.8rem;
-  }
-  .settings-bar input[type=checkbox]{accent-color:var(--primary-color); width:16px; height:16px;}
-
-  .workspace{
-    display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr));
-    gap:var(--gap); padding:var(--gap); flex:1; min-width:0;
-  }
-  .editor-section{display:flex; flex-direction:column; gap:12px; min-width:0;}
-  .controls{display:grid; grid-template-columns:repeat(auto-fit, minmax(72px,1fr)); gap:6px;}
-  .btn{
-    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); color:var(--text-main);
-    padding:10px 6px; border-radius:8px; cursor:pointer; font-size:.78rem;
-    display:flex; align-items:center; justify-content:center; gap:5px; transition:all .15s ease;
-    min-height:44px; text-align:center; line-height:1.1;
-  }
-  .btn:hover{background:rgba(255,255,255,.1);}
-  .btn:active{transform:scale(.96);}
-  .btn-primary{background:var(--primary-color); border-color:var(--primary-color); font-weight:600;}
-  .btn-primary:hover{background:var(--primary-hover);}
-  .btn-primary:disabled{opacity:.5; cursor:not-allowed;}
-  .btn-outline-danger{border-color:var(--danger-color); color:var(--danger-color);}
-  .btn-outline-success{border-color:var(--success-color); color:var(--success-color);}
-
-  .editor-box{
-    background:#0f172a; border-radius:12px; padding:12px; border:1px solid rgba(255,255,255,.1);
-    flex:1; display:flex; flex-direction:column; overflow-x:auto; min-height:200px;
-  }
-  textarea{
-    width:100%; height:100%; min-height:220px; border:none; resize:vertical; outline:none;
-    color:var(--text-main); font-family:'Courier New',Courier,monospace; font-size:13.5px; background:transparent;
-    white-space:pre; overflow-wrap:normal; line-height:1.35;
-  }
-
-  .action-row{display:flex; gap:8px; flex-wrap:wrap;}
-  .action-row .btn{flex:1; min-width:120px;}
-
-  .template-row{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
-  .template-row select{flex:1; min-width:110px; background:var(--bg-color); color:var(--text-main); border:1px solid rgba(255,255,255,.1); border-radius:8px; padding:8px; font-size:.8rem;}
-
-  .preview-section{display:flex; flex-direction:column; gap:10px; min-width:0;}
-  .paper-scroll{
-    background:#cbd5e1; border-radius:12px; padding:clamp(12px,3vw,28px);
-    display:flex; justify-content:center; align-items:flex-start; overflow:auto;
-    min-height:220px; height:clamp(320px, 58vh, 560px);
-  }
-  .receipt-wrapper{display:flex; justify-content:center;}
-  .receipt-paper{
-    background:#fff; color:#000; box-sizing:content-box; padding:20px 15px 30px 15px;
-    font-family:'Courier New',Courier,monospace; font-size:14px; line-height:1.25; position:relative;
-    box-shadow:0 10px 20px rgba(0,0,0,.2); transform-origin:top center; width:32ch; min-width:32ch; max-width:32ch;
-  }
-  .receipt-paper::after{
-    content:""; position:absolute; bottom:-10px; left:0; right:0; height:10px; background-size:20px 20px;
-    background-image:radial-gradient(circle at 10px 10px, transparent 12px, #fff 13px);
-  }
-  .barcode-fake{display:flex; align-items:flex-end; justify-content:center; gap:1px; height:38px; margin:4px 0 2px;}
-  .barcode-fake span{display:block; background:#000; width:2px;}
-  .barcode-label{text-align:center; font-size:11px; letter-spacing:2px;}
-
-  .tabs{display:flex; gap:6px;}
-  .tab-btn{
-    flex:1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); color:var(--text-muted);
-    padding:8px; border-radius:8px; cursor:pointer; font-size:.78rem;
-  }
-  .tab-btn.active{background:var(--primary-color); color:#fff; border-color:var(--primary-color);}
-  .tab-panel{display:none; background:var(--surface-2); border-radius:12px; padding:10px; max-height:180px; overflow-y:auto; font-size:.78rem;}
-  .tab-panel.active{display:block;}
-  .list-item{
-    display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px;
-    border-bottom:1px solid rgba(255,255,255,.06);
-  }
-  .list-item:last-child{border-bottom:none;}
-  .list-item .meta{color:var(--text-muted); font-size:.72rem;}
-  .list-item .actions{display:flex; gap:6px; flex-shrink:0;}
-  .mini-btn{
-    background:rgba(255,255,255,.08); border:none; color:var(--text-main); width:28px; height:28px;
-    border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:.75rem;
-  }
-  .mini-btn:hover{background:rgba(255,255,255,.18);}
-  .empty-msg{color:var(--text-muted); text-align:center; padding:16px 4px;}
-
-  /* Modal */
-  .modal-backdrop{
-    position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center;
-    padding:20px; z-index:2000; opacity:0; pointer-events:none; transition:opacity .2s ease;
-  }
-  .modal-backdrop.show{opacity:1; pointer-events:auto;}
-  .modal-card{
-    background:var(--surface-color); border:1px solid rgba(255,255,255,.1); border-radius:14px; padding:20px;
-    width:100%; max-width:360px; display:flex; flex-direction:column; gap:12px;
-    transform:translateY(10px); transition:transform .2s ease;
-  }
-  .modal-backdrop.show .modal-card{transform:translateY(0);}
-  .modal-card h3{font-size:1.05rem;}
-  .modal-field{display:flex; flex-direction:column; gap:4px;}
-  .modal-field label{font-size:.78rem; color:var(--text-muted);}
-  .modal-field input, .modal-field select{
-    background:var(--bg-color); border:1px solid rgba(255,255,255,.15); color:var(--text-main);
-    padding:10px; border-radius:8px; font-size:.9rem; outline:none;
-  }
-  .modal-field input:focus{border-color:var(--primary-color);}
-  .modal-actions{display:flex; gap:8px; justify-content:flex-end;}
-
-  .toast{
-    position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(100px);
-    background:var(--text-main); color:var(--bg-color); padding:12px 22px; border-radius:30px;
-    font-size:.85rem; font-weight:600; box-shadow:0 10px 15px -3px rgba(0,0,0,.3);
-    transition:transform .3s cubic-bezier(.68,-.55,.265,1.55); z-index:3000; max-width:90vw; text-align:center;
-  }
-  .toast.show{transform:translateX(-50%) translateY(0);}
-
-  @media (max-width:480px){
-    .header h1 span.subtitle{display:none;}
-    .settings-bar{font-size:.75rem;}
-  }
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#17212b;background:#f4f6f8}
+*{box-sizing:border-box}body{margin:0;padding:18px}.wrap{max-width:1050px;margin:auto}
+header{padding:22px 0 12px}h1{margin:0;font-size:clamp(24px,4vw,34px)}p{line-height:1.45;color:#52606d}
+.card{background:white;border:1px solid #dce2e8;border-radius:16px;padding:17px;margin:14px 0;box-shadow:0 3px 12px #14202b08}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.metric{background:#f7f9fb;border-radius:12px;padding:13px}.metric b{display:block;font-size:24px;margin-top:4px}
+label{font-size:13px;font-weight:650;display:block;margin:8px 0 5px}
+input,button{font:inherit}input[type=text],input[type=number],input[type=date]{width:100%;padding:11px;border:1px solid #cbd5df;border-radius:9px;background:white}
+button{border:0;border-radius:10px;padding:11px 15px;background:#176b4b;color:white;font-weight:700;cursor:pointer;margin:5px 5px 5px 0}
+button.secondary{background:#e8edf2;color:#23313f}button.danger{background:#a83232}
+.small{font-size:12px;color:#637180}.numbers{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.ball{border:1px solid #cbd5df;border-radius:8px;min-width:34px;text-align:center;padding:7px 3px;background:#f8fafb;font-weight:700}
+.ball.selected{background:#d9f3e5;border-color:#56a77e;color:#145b3c}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid #e6ebef}th{color:#536170}
+.scroll{overflow-x:auto}.good{color:#087443}.bad{color:#b02a2a}
+details summary{font-weight:700;cursor:pointer;padding:7px 0}
+.hidden{display:none}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:150px}
+.notice{background:#fff7e4;border:1px solid #f0d58e;padding:12px;border-radius:10px;color:#674b0b}
 </style>
 </head>
-<body>
-
-<div class="app-container">
-  <header class="header">
-    <h1><i class="fas fa-print"></i> Smart Studio <span class="subtitle" style="font-weight:400;color:var(--text-muted);font-size:.8em;">PrintPro</span></h1>
-    <div class="header-actions">
-      <div id="statusBadge" class="status-badge"><i class="fas fa-circle"></i> Desconectado</div>
-      <button id="disconnectBtn" class="icon-btn" title="Desconectar"><i class="fas fa-plug-circle-xmark"></i></button>
-    </div>
-  </header>
-
-  <div class="settings-bar">
-    <label>Bobina
-      <select id="paperWidth">
-        <option value="32">58mm (32 col)</option>
-        <option value="48">80mm (48 col)</option>
-      </select>
-    </label>
-    <label><input type="checkbox" id="accentToggle" checked> Acentuação (CP860)</label>
-    <label><input type="checkbox" id="autoCut" checked> Cortar papel ao final</label>
-    <label>Pedido #<input type="text" id="orderNumber" style="width:60px" value="1"></label>
-  </div>
-
-  <div class="workspace">
-    <div class="editor-section">
-      <div class="controls">
-        <button class="btn" onclick="insertFormat('center')"><i class="fas fa-align-center"></i> Centro</button>
-        <button class="btn" onclick="insertFormat('bold')"><i class="fas fa-bold"></i> Negrito</button>
-        <button class="btn" onclick="insertFormat('size2')"><i class="fas fa-text-height"></i> 2x</button>
-        <button class="btn" onclick="insertFormat('invert')"><i class="fas fa-circle-half-stroke"></i> Inverter</button>
-        <button class="btn" onclick="insertFormat('separator')"><i class="fas fa-minus"></i> Linha</button>
-        <button class="btn" onclick="insertFormat('qr')"><i class="fas fa-qrcode"></i> QR</button>
-        <button class="btn" onclick="insertBarcode()"><i class="fas fa-barcode"></i> Cód. Barras</button>
-        <button class="btn" onclick="insertTableRow()"><i class="fas fa-table-list"></i> Item</button>
-        <button class="btn" onclick="insertVariable()"><i class="fas fa-code"></i> Variável</button>
-      </div>
-
-      <div class="editor-box">
-        <textarea id="textInput" placeholder="Digite o conteúdo aqui..."></textarea>
-      </div>
-
-      <div class="template-row">
-        <select id="templateSelect"><option value="">Modelos salvos...</option></select>
-        <button class="mini-btn" title="Carregar" onclick="loadSelectedTemplate()"><i class="fas fa-folder-open"></i></button>
-        <button class="mini-btn" title="Salvar como modelo" onclick="saveTemplate()"><i class="fas fa-floppy-disk"></i></button>
-        <button class="mini-btn" title="Excluir modelo" onclick="deleteTemplate()"><i class="fas fa-trash"></i></button>
-      </div>
-
-      <div class="action-row">
-        <button id="connectBtn" class="btn" style="border-color:var(--primary-color); color:var(--primary-color);">
-          <i class="fab fa-bluetooth-b"></i> Conectar
-        </button>
-        <button id="testBtn" class="btn" disabled><i class="fas fa-vial"></i> Teste</button>
-      </div>
-      <div class="action-row">
-        <button id="queueBtn" class="btn btn-outline-success" disabled><i class="fas fa-layer-group"></i> Add à Fila</button>
-        <button id="exportBtn" class="btn"><i class="fas fa-image"></i> Exportar PNG</button>
-      </div>
-      <div class="action-row">
-        <button id="printBtn" class="btn btn-primary" style="flex:1;" disabled>
-          <i class="fas fa-paper-plane"></i> Imprimir Cupom
-        </button>
-      </div>
-    </div>
-
-    <div class="preview-section">
-      <div class="paper-scroll" id="paperScroll">
-        <div class="receipt-wrapper">
-          <div class="receipt-paper" id="receiptPreview"></div>
-        </div>
-      </div>
-
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="queue" onclick="switchTab('queue')">Fila <span id="queueCount"></span></button>
-        <button class="tab-btn" data-tab="history" onclick="switchTab('history')">Histórico</button>
-      </div>
-      <div class="tab-panel active" id="panel-queue">
-        <div id="queueList"><div class="empty-msg">Nenhum cupom na fila.</div></div>
-        <div class="action-row" style="margin-top:8px;">
-          <button id="printQueueBtn" class="btn btn-primary" disabled><i class="fas fa-forward"></i> Imprimir Fila</button>
-        </div>
-      </div>
-      <div class="tab-panel" id="panel-history">
-        <div id="historyList"><div class="empty-msg">Nenhuma impressão ainda.</div></div>
-      </div>
-    </div>
-  </div>
+<body><div class="wrap">
+<header>
+<h1>Lotofácil V4</h1>
+<p>Painel de acompanhamento de 100 concursos • 10 apostas por carteira • orçamento de R$ 35 por carteira/concurso</p>
+</header>
+<div class="notice"><b>Nota de integridade:</b> este painel registra e calcula resultados reais informados por você. As alegações anteriores de simulações V3 (76,65% e competição com 1.000 carteiras) não foram comprovadas por uma execução auditável e não devem ser tratadas como resultados verificados. O painel não prevê sorteios.</div>
+<section class="card">
+<h2>Resumo do acompanhamento</h2>
+<div class="grid">
+<div class="metric">Concursos registrados<b id="count">0 / 100</b></div>
+<div class="metric">Investimento V2<b id="cost2">R$ 0,00</b></div>
+<div class="metric">Saldo V2<b id="balance2">R$ 0,00</b></div>
+<div class="metric">Saldo V3<b id="balance3">R$ 0,00</b></div>
 </div>
-
-<div id="toast" class="toast">Mensagem do sistema</div>
-<div id="modalRoot"></div>
-
+<p class="small">V2 e V3 são comparadas separadamente: cada uma considera 10 apostas e R$ 35 por concurso. Não some os dois custos como se fossem uma única carteira.</p>
+</section>
+<section class="card">
+<h2>Registrar resultado oficial</h2>
+<div class="row">
+<div><label for="contest">Concurso (número ou identificação)</label><input id="contest" type="text" placeholder="Ex.: 3600"></div>
+<div><label for="date">Data do sorteio</label><input id="date" type="date"></div>
+</div>
+<label>Selecione as 15 dezenas sorteadas (01 a 25)</label>
+<div id="balls" class="numbers"></div>
+<p id="selection" class="small">0 de 15 dezenas selecionadas</p>
+<details><summary>Valores de premiação por aposta (R$)</summary>
+<div class="grid">
+<div><label for="p11">11 pontos</label><input id="p11" type="number" min="0" step=".01" value="7"></div>
+<div><label for="p12">12 pontos</label><input id="p12" type="number" min="0" step=".01" value="14"></div>
+<div><label for="p13">13 pontos</label><input id="p13" type="number" min="0" step=".01" value="35"></div>
+<div><label for="p14">14 pontos</label><input id="p14" type="number" min="0" step=".01" value="0"></div>
+<div><label for="p15">15 pontos</label><input id="p15" type="number" min="0" step=".01" value="0"></div>
+</div><p class="small">Os valores 14 e 15 são variáveis. Informe o prêmio efetivamente pago por aposta naquele concurso. Os valores padrão são editáveis.</p>
+</details>
+<button id="save">Registrar concurso e calcular</button>
+<button class="secondary" id="clearSel">Limpar seleção</button>
+<p class="small">É possível corrigir um concurso registrando novamente a mesma identificação; o registro anterior será substituído.</p>
+</section>
+<section class="card">
+<h2>Comparação acumulada</h2>
+<div class="scroll"><table><thead><tr><th>Indicador</th><th>Carteira V2</th><th>Carteira V3</th></tr></thead><tbody id="comparison"></tbody></table></div>
+</section>
+<section class="card">
+<h2>Histórico de concursos</h2>
+<div class="scroll"><table><thead><tr><th>Concurso</th><th>Data</th><th>Melhor V2</th><th>Prêmio V2</th><th>Melhor V3</th><th>Prêmio V3</th><th></th></tr></thead><tbody id="history"><tr><td colspan="7">Nenhum concurso registrado.</td></tr></tbody></table></div>
+<button class="secondary" id="csv">Exportar CSV</button>
+<button class="secondary" id="backup">Baixar backup JSON</button>
+<label for="restore">Restaurar backup JSON</label><input id="restore" type="file" accept="application/json">
+<button class="danger" id="reset">Apagar todos os registros</button>
+</section>
+<section class="card">
+<h2>Carteiras cadastradas</h2>
+<details><summary>Ver jogos V2</summary><div id="v2view"></div></details>
+<details><summary>Ver jogos V3</summary><div id="v3view"></div></details>
+</section>
+<p class="small">Os dados ficam salvos neste navegador/dispositivo via armazenamento local. Exporte um backup para não perder os registros ao limpar os dados do navegador. Este painel não consulta automaticamente a CAIXA.</p>
+</div>
 <script>
-/* =========================================================
-   ESTADO GERAL
-   ========================================================= */
-const PRINTER_SERVICE = '000018f0-0000-1000-8000-00805f9b34fb';
-const ALT_SERVICE = 'e7810a71-73ae-499d-8c15-faa9aef0c3f2';
-
-let bluetoothDevice = null;
-let printCharacteristic = null;
-let writeFn = null;
-let manualDisconnect = false;
-let reconnectAttempts = 0;
-
-const connectBtn = document.getElementById('connectBtn');
-const disconnectBtn = document.getElementById('disconnectBtn');
-const printBtn = document.getElementById('printBtn');
-const testBtn = document.getElementById('testBtn');
-const queueBtn = document.getElementById('queueBtn');
-const printQueueBtn = document.getElementById('printQueueBtn');
-const exportBtn = document.getElementById('exportBtn');
-const statusBadge = document.getElementById('statusBadge');
-const textInput = document.getElementById('textInput');
-const receiptPreview = document.getElementById('receiptPreview');
-const paperScroll = document.getElementById('paperScroll');
-const paperWidthSel = document.getElementById('paperWidth');
-const accentToggle = document.getElementById('accentToggle');
-const autoCutToggle = document.getElementById('autoCut');
-const orderNumberInput = document.getElementById('orderNumber');
-
-let printQueue = []; // {id, content}
-
-textInput.value = "[C][B]LOJA DO DESENVOLVEDOR\n[C]Rua do Codigo, 404\n--------------------------------\n1x CAFE EXPRESSO           5,00\n1x AGUA MINERAL            3,00\n--------------------------------\n[B]TOTAL                      8,00\n\n[C]{{data}} {{hora}}  Pedido #{{pedido}}\n[C]Acesse nosso cardapio:\n[QR]https://github.com\n\n[C]Obrigado pela visita!";
-
-function getCols(){ return parseInt(paperWidthSel.value, 10); }
-
-/* =========================================================
-   TOAST
-   ========================================================= */
-function showToast(msg){
-  const toast = document.getElementById('toast');
-  toast.textContent = msg;
-  toast.classList.add('show');
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => toast.classList.remove('show'), 3000);
+const V2 = [
+[1,2,3,4,5,6,7,11,15,17,20,21,22,23,25],
+[1,3,4,6,8,9,10,11,12,13,18,21,22,24,25],
+[1,3,4,5,9,11,12,13,14,15,17,19,20,21,25],
+[1,2,3,8,9,10,13,14,17,18,19,20,22,23,24],
+[1,3,5,8,9,12,13,15,16,17,19,20,23,24,25],
+[2,3,5,6,7,10,11,13,14,15,16,17,18,22,24],
+[3,6,7,8,9,14,15,16,17,18,21,22,23,24,25],
+[2,5,8,9,10,12,14,16,17,18,19,20,21,22,24],
+[2,4,5,6,8,9,11,12,13,14,16,18,20,23,25],
+[1,4,6,7,8,10,11,12,13,15,16,18,19,22,23]
+];
+const V3 = [
+[3,5,6,8,9,11,12,14,16,17,19,20,21,23,24],
+[2,3,4,5,9,13,14,15,17,18,19,20,21,24,25],
+[1,2,3,4,7,11,12,13,15,16,19,20,21,22,24],
+[1,4,6,9,10,11,12,14,15,16,18,21,22,24,25],
+[2,3,4,5,6,7,8,9,10,16,18,19,20,22,23],
+[1,2,3,4,5,7,8,10,11,13,14,16,17,18,25],
+[1,5,6,8,10,11,13,15,17,18,19,21,22,23,25],
+[1,3,6,7,8,10,12,13,15,18,20,22,23,24,25],
+[2,4,7,9,10,11,12,14,15,17,20,21,22,23,25],
+[1,2,5,6,7,8,9,12,13,14,16,17,19,23,24]
+];
+const KEY='lotofacil_v4_records';
+let selected=new Set(), records=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(records))}
+function money(n){return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function el(id){return document.getElementById(id)}
+function renderBalls(){
+ el('balls').innerHTML='';
+ for(let n=1;n<=25;n++){const b=document.createElement('button');b.type='button';b.className='ball'+(selected.has(n)?' selected':'');b.textContent=String(n).padStart(2,'0');b.onclick=()=>{if(selected.has(n))selected.delete(n);else if(selected.size<15)selected.add(n);renderBalls()};el('balls').appendChild(b)}
+ el('selection').textContent=selected.size+' de 15 dezenas selecionadas';
 }
-
-/* =========================================================
-   MODAL GENÉRICO (evita prompt()/alert() nativos, que podem
-   ser bloqueados em previews sandboxed)
-   ========================================================= */
-function openModal({ title, fields, confirmLabel = 'Confirmar' }){
-  return new Promise((resolve) => {
-    const root = document.getElementById('modalRoot');
-    const backdrop = document.createElement('div');
-    backdrop.className = 'modal-backdrop';
-    const fieldsHtml = fields.map(f => `
-      <div class="modal-field">
-        <label for="mf_${f.id}">${escapeHtml(f.label)}</label>
-        <input id="mf_${f.id}" type="${f.type || 'text'}" placeholder="${escapeHtml(f.placeholder || '')}" value="${escapeHtml(f.value || '')}">
-      </div>`).join('');
-    backdrop.innerHTML = `
-      <div class="modal-card">
-        <h3>${title}</h3>
-        ${fieldsHtml}
-        <div class="modal-actions">
-          <button class="btn" id="modalCancel">Cancelar</button>
-          <button class="btn btn-primary" id="modalConfirm">${confirmLabel}</button>
-        </div>
-      </div>`;
-    root.appendChild(backdrop);
-    requestAnimationFrame(() => backdrop.classList.add('show'));
-
-    const firstInput = backdrop.querySelector('input');
-    if (firstInput) setTimeout(() => firstInput.focus(), 50);
-
-    function close(result){
-      backdrop.classList.remove('show');
-      setTimeout(() => backdrop.remove(), 200);
-      resolve(result);
-    }
-    backdrop.querySelector('#modalCancel').onclick = () => close(null);
-    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(null); });
-    backdrop.querySelector('#modalConfirm').onclick = () => {
-      const values = {};
-      fields.forEach(f => values[f.id] = backdrop.querySelector('#mf_' + f.id).value);
-      close(values);
-    };
-    backdrop.querySelectorAll('input').forEach(inp => {
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') backdrop.querySelector('#modalConfirm').click(); });
-    });
-  });
+function scores(portfolio,draw){return portfolio.map(g=>g.filter(n=>draw.includes(n)).length)}
+function prizeFor(score,prizes){return score>=11?(prizes[score]||0):0}
+function calc(portfolio,draw,prizes){const s=scores(portfolio,draw);return {scores:s,best:Math.max(...s),wins:s.filter(x=>x>=11).length,prize:s.reduce((a,x)=>a+prizeFor(x,prizes),0)}}
+function stats(key){let cost=records.length*35,prize=records.reduce((a,r)=>a+r[key].prize,0),hits={11:0,12:0,13:0,14:0,15:0},wins=0,best11=0;records.forEach(r=>{r[key].scores.forEach(s=>{if(s>=11){hits[s]++;wins++}});if(r[key].best>=11)best11++});return {cost,prize,balance:prize-cost,roi:cost?100*prize/cost:0,hits,wins,best11}}
+function render(){
+ el('count').textContent=records.length+' / 100';
+ const a=stats('v2'),b=stats('v3');
+ el('cost2').textContent=money(a.cost);el('balance2').textContent=money(a.balance);el('balance2').className=a.balance>=0?'good':'bad';el('balance3').textContent=money(b.balance);el('balance3').className=b.balance>=0?'good':'bad';
+ const rows=[
+ ['Investimento total',money(a.cost),money(b.cost)],
+ ['Premiação total',money(a.prize),money(b.prize)],
+ ['Saldo líquido',money(a.balance),money(b.balance)],
+ ['Retorno sobre investimento',a.roi.toFixed(2)+'%',b.roi.toFixed(2)+'%'],
+ ['Apostas premiadas (11+)',a.wins,b.wins],
+ ['Concursos com ao menos uma premiação',a.best11,b.best11],
+ ...[11,12,13,14,15].map(n=>[n+' pontos',a.hits[n],b.hits[n]])
+ ];
+ el('comparison').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('');
+ el('history').innerHTML=records.length?records.slice().reverse().map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.date||'—')}</td><td>${r.v2.best}</td><td>${money(r.v2.prize)}</td><td>${r.v3.best}</td><td>${money(r.v3.prize)}</td><td><button class="secondary" onclick="removeRecord('${encodeURIComponent(r.id)}')">Excluir</button></td></tr>`).join(''):'<tr><td colspan="7">Nenhum concurso registrado.</td></tr>';
 }
-
-/* =========================================================
-   VARIÁVEIS DINÂMICAS  {{data}} {{hora}} {{pedido}}
-   ========================================================= */
-function resolveVariables(text){
-  const now = new Date();
-  const data = now.toLocaleDateString('pt-BR');
-  const hora = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const pedido = orderNumberInput.value || '1';
-  return text
-    .replaceAll('{{data}}', data)
-    .replaceAll('{{hora}}', hora)
-    .replaceAll('{{pedido}}', pedido);
-}
-
-async function insertVariable(){
-  const res = await openModal({
-    title: 'Inserir variável',
-    fields: [{ id: 'v', label: 'Escolha (edite se quiser outra)', value: '{{data}}', placeholder: '{{data}} | {{hora}} | {{pedido}}' }],
-    confirmLabel: 'Inserir'
-  });
-  if (!res) return;
-  insertAtCursor(res.v);
-}
-
-/* =========================================================
-   INSERÇÃO NO TEXTAREA
-   ========================================================= */
-function insertAtCursor(str){
-  const cursorPos = textInput.selectionStart;
-  const text = textInput.value;
-  textInput.value = text.slice(0, cursorPos) + str + text.slice(cursorPos);
-  const newPos = cursorPos + str.length;
-  textInput.focus();
-  textInput.setSelectionRange(newPos, newPos);
-  updatePreview();
-}
-
-function insertFormat(type){
-  let insertStr = '';
-  if (type === 'separator') insertStr = '\n' + '-'.repeat(getCols()) + '\n';
-  else if (type === 'bold') insertStr = '[B]';
-  else if (type === 'center') insertStr = '[C]';
-  else if (type === 'size2') insertStr = '[SIZE2]';
-  else if (type === 'invert') insertStr = '[INV]';
-  else if (type === 'qr') insertStr = '\n[QR]https://seusite.com.br\n';
-  insertAtCursor(insertStr);
-}
-
-async function insertBarcode(){
-  const res = await openModal({
-    title: 'Código de barras (CODE128)',
-    fields: [{ id: 'data', label: 'Conteúdo', placeholder: 'Ex: 7891234567895' }],
-    confirmLabel: 'Inserir'
-  });
-  if (!res || !res.data) return;
-  insertAtCursor(`\n[BARCODE]${res.data}\n`);
-}
-
-async function insertTableRow(){
-  const res = await openModal({
-    title: 'Adicionar item ao cupom',
-    fields: [
-      { id: 'desc', label: 'Descrição', placeholder: 'Ex: 1x Cafe Expresso' },
-      { id: 'price', label: 'Valor', placeholder: 'Ex: 5,00' }
-    ],
-    confirmLabel: 'Inserir'
-  });
-  if (!res || (!res.desc && !res.price)) return;
-  const cols = getCols();
-  const price = (res.price || '0,00').trim();
-  let desc = (res.desc || '').trim();
-  const maxDescLen = Math.max(cols - price.length - 1, 1);
-  if (desc.length > maxDescLen) desc = desc.slice(0, maxDescLen);
-  const spaces = Math.max(cols - desc.length - price.length, 1);
-  const line = desc + ' '.repeat(spaces) + price;
-  insertAtCursor(line + '\n');
-}
-
-/* =========================================================
-   PARSE DE LINHA (compartilhado entre preview e impressão)
-   ========================================================= */
-function parseLine(rawLine){
-  let text = rawLine;
-  let isBold = false, isCenter = false, isDouble = false, isInvert = false;
-  if (text.includes('[B]')) { isBold = true; text = text.split('[B]').join(''); }
-  if (text.includes('[C]')) { isCenter = true; text = text.split('[C]').join(''); }
-  if (text.includes('[SIZE2]')) { isDouble = true; text = text.split('[SIZE2]').join(''); }
-  if (text.includes('[INV]')) { isInvert = true; text = text.split('[INV]').join(''); }
-  return { text, isBold, isCenter, isDouble, isInvert };
-}
-
-/* =========================================================
-   LIVE PREVIEW
-   ========================================================= */
-function fakeBarcodeHtml(data){
-  let bars = '';
-  for (let i = 0; i < data.length * 3 + 10; i++){
-    const c = data.charCodeAt(i % data.length) || 65;
-    const w = (c % 3) + 1;
-    const gap = (c % 2 === 0) ? 2 : 1;
-    bars += `<span style="width:${w}px;height:${18 + (c % 20)}px;margin-right:${gap}px;"></span>`;
-  }
-  return `<div class="barcode-fake">${bars}</div><div class="barcode-label">${escapeHtml(data)}</div><div style="text-align:center;font-size:9px;color:#94a3b8;margin-top:2px;">(prévia aproximada — a impressora gera o código real)</div>`;
-}
-function escapeHtml(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-
-function updatePreview(){
-  const cols = getCols();
-  receiptPreview.style.width = cols + 'ch';
-  receiptPreview.style.minWidth = cols + 'ch';
-  receiptPreview.style.maxWidth = cols + 'ch';
-
-  const text = resolveVariables(textInput.value);
-  const lines = text.split('\n');
-  let html = '';
-
-  for (let line of lines){
-    const trimmed = line.trim();
-    if (trimmed.startsWith('[QR]')){
-      const qrData = trimmed.replace('[QR]', '');
-      if (qrData){
-        html += `<div style="text-align:center;margin:10px 0;">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrData)}" alt="QR" style="width:140px;height:140px;image-rendering:pixelated;">
-        </div>`;
-      }
-      continue;
-    }
-    if (trimmed.startsWith('[BARCODE]')){
-      const bcData = trimmed.replace('[BARCODE]', '');
-      if (bcData) html += fakeBarcodeHtml(bcData);
-      continue;
-    }
-
-    const { text: displayLine, isBold, isCenter, isDouble, isInvert } = parseLine(line);
-    let style = 'white-space:pre;';
-    if (isCenter) style += 'text-align:center;';
-    if (isBold) style += 'font-weight:bold;';
-    if (isDouble) style += 'font-size:2em; line-height:1.15; font-weight:bold;';
-    if (isInvert) style += 'background:#000; color:#fff; display:inline-block; width:100%;';
-    html += `<div style="${style}">${escapeHtml(displayLine) || ' '}</div>`;
-  }
-  receiptPreview.innerHTML = html;
-  scaleReceiptToFit();
-}
-
-/* Escala o cupom por largura E altura, para caber inteiro em qualquer tela
-   sem depender de rolagem escondida (o que cortava o final do cupom no mobile) */
-function scaleReceiptToFit(){
-  const wrapper = receiptPreview.parentElement;
-  receiptPreview.style.transform = 'scale(1)'; // mede em tamanho real primeiro
-  const availableW = paperScroll.clientWidth - 24;
-  const availableH = paperScroll.clientHeight - 24;
-  const naturalW = receiptPreview.scrollWidth;
-  const naturalH = receiptPreview.scrollHeight;
-  const scaleW = naturalW > availableW ? availableW / naturalW : 1;
-  const scaleH = naturalH > availableH ? availableH / naturalH : 1;
-  const scale = Math.max(Math.min(scaleW, scaleH, 1), 0.4);
-  receiptPreview.style.transform = `scale(${scale})`;
-  wrapper.style.height = (naturalH * scale) + 'px';
-  wrapper.style.width = (naturalW * scale) + 'px';
-}
-
-new ResizeObserver(scaleReceiptToFit).observe(paperScroll);
-textInput.addEventListener('input', updatePreview);
-paperWidthSel.addEventListener('change', updatePreview);
-orderNumberInput.addEventListener('input', updatePreview);
-updatePreview();
-
-/* =========================================================
-   TABS (Fila / Histórico)
-   ========================================================= */
-function switchTab(tab){
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  document.getElementById('panel-' + tab).classList.add('active');
-}
-
-/* =========================================================
-   CODE PAGE 860 (acentuação PT-PT/PT-BR em vez de remover)
-   ========================================================= */
-const CP860 = {
-  'Ç':0x80,'ü':0x81,'é':0x82,'â':0x83,'ã':0x84,'à':0x85,'Á':0x86,'ç':0x87,'ê':0x88,'Ê':0x89,
-  'è':0x8A,'Í':0x8B,'Ô':0x8C,'ì':0x8D,'Ã':0x8E,'Â':0x8F,
-  'É':0x90,'À':0x91,'È':0x92,'ô':0x93,'õ':0x94,'ò':0x95,'Ú':0x96,'ù':0x97,'Ì':0x98,'Õ':0x99,
-  'Ü':0x9A,'¢':0x9B,'£':0x9C,'Ù':0x9D,'₧':0x9E,'Ó':0x9F,
-  'á':0xA0,'í':0xA1,'ó':0xA2,'ú':0xA3,'ñ':0xA4,'Ñ':0xA5,'ª':0xA6,'º':0xA7,'¿':0xA8,'Ò':0xA9,
-  '¬':0xAA,'½':0xAB,'¼':0xAC,'¡':0xAD,'«':0xAE,'»':0xAF
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function removeRecord(encoded){const id=decodeURIComponent(encoded);if(confirm('Excluir o concurso '+id+'?')){records=records.filter(r=>r.id!==id);persist();render()}}
+window.removeRecord=removeRecord;
+el('save').onclick=()=>{
+ const id=el('contest').value.trim();if(!id){alert('Informe o número do concurso.');return}
+ if(selected.size!==15){alert('Selecione exatamente 15 dezenas.');return}
+ const prizes={11:+el('p11').value,12:+el('p12').value,13:+el('p13').value,14:+el('p14').value,15:+el('p15').value};
+ if(Object.values(prizes).some(x=>!Number.isFinite(x)||x<0)){alert('Confira os valores dos prêmios.');return}
+ const draw=[...selected].sort((a,b)=>a-b),r={id,date:el('date').value,draw,prizes,v2:calc(V2,draw,prizes),v3:calc(V3,draw,prizes)};
+ const idx=records.findIndex(x=>x.id===id);if(idx>=0)records[idx]=r;else records.push(r);
+ records.sort((x,y)=>x.date&&y.date?x.date.localeCompare(y.date):x.id.localeCompare(y.id));
+ persist();render();alert('Concurso registrado.');selected.clear();renderBalls();
 };
-
-function encodeLine(str){
-  const bytes = [];
-  const useAccents = accentToggle.checked;
-  for (const ch of str){
-    const code = ch.codePointAt(0);
-    if (code < 128){ bytes.push(code); continue; }
-    if (useAccents && CP860[ch] !== undefined){ bytes.push(CP860[ch]); continue; }
-    // fallback: remove acento e usa ascii aproximado
-    const stripped = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const strippedCode = stripped.codePointAt(0);
-    bytes.push(strippedCode < 128 ? strippedCode : 0x3F); // '?'
-  }
-  return bytes;
-}
-function asciiSafe(str){
-  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '?');
-}
-
-/* =========================================================
-   BLUETOOTH: CONECTAR / DESCONECTAR / RECONECTAR
-   ========================================================= */
-connectBtn.addEventListener('click', async () => {
-  try{
-    if (!navigator.bluetooth) throw new Error('Navegador sem suporte Bluetooth.');
-    manualDisconnect = false;
-    reconnectAttempts = 0;
-    showToast('Buscando dispositivos...');
-    bluetoothDevice = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: [PRINTER_SERVICE, ALT_SERVICE, '49535343-fe7d-4ae5-8fa9-9fafd205e455']
-    });
-    bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
-    await connectToDevice();
-  } catch (error){
-    showToast('Erro: ' + error.message);
-  }
-});
-
-async function connectToDevice(){
-  const server = await bluetoothDevice.gatt.connect();
-  let service;
-  try { service = await server.getPrimaryService(PRINTER_SERVICE); }
-  catch (e) { service = await server.getPrimaryService(ALT_SERVICE); }
-
-  const characteristics = await service.getCharacteristics();
-  printCharacteristic = characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse);
-
-  if (!printCharacteristic){
-    showToast('Nenhuma característica de escrita encontrada nesta impressora.');
-    return;
-  }
-
-  // Usa o modo de escrita correto suportado pela característica
-  if (printCharacteristic.properties.writeWithoutResponse){
-    writeFn = (data) => printCharacteristic.writeValueWithoutResponse(data);
-  } else {
-    writeFn = (data) => printCharacteristic.writeValue(data);
-  }
-
-  statusBadge.classList.add('connected');
-  statusBadge.innerHTML = '<i class="fas fa-check-circle"></i> ' + (bluetoothDevice.name || 'Conectado');
-  disconnectBtn.classList.add('visible');
-  printBtn.disabled = false;
-  testBtn.disabled = false;
-  queueBtn.disabled = false;
-  reconnectAttempts = 0;
-  showToast('Pronto para imprimir!');
-}
-
-disconnectBtn.addEventListener('click', () => {
-  manualDisconnect = true;
-  if (bluetoothDevice && bluetoothDevice.gatt.connected) bluetoothDevice.gatt.disconnect();
-  else onDisconnected();
-});
-
-async function onDisconnected(){
-  printCharacteristic = null;
-  writeFn = null;
-  printBtn.disabled = true;
-  testBtn.disabled = true;
-  queueBtn.disabled = true;
-
-  if (!manualDisconnect && reconnectAttempts < 3){
-    reconnectAttempts++;
-    statusBadge.innerHTML = `<i class="fas fa-rotate fa-spin"></i> Reconectando (${reconnectAttempts}/3)...`;
-    await new Promise(r => setTimeout(r, 1200));
-    try{
-      await connectToDevice();
-      return;
-    }catch(e){
-      // segue para o estado desconectado abaixo se falhar
-    }
-  }
-
-  statusBadge.classList.remove('connected');
-  statusBadge.innerHTML = '<i class="fas fa-times-circle"></i> Desconectado';
-  disconnectBtn.classList.remove('visible');
-  if (!manualDisconnect) showToast('Conexão perdida com a impressora.');
-}
-
-/* =========================================================
-   MONTAGEM DE BYTES ESC/POS
-   ========================================================= */
-function getQRCodeBytes(text){
-  const bytes = [];
-  const textBytes = new TextEncoder().encode(text);
-  const storeLen = textBytes.length + 3;
-  const pL = storeLen & 0xFF;
-  const pH = (storeLen >> 8) & 0xFF;
-  bytes.push(0x1B, 0x61, 0x01);
-  bytes.push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, 0x06);
-  bytes.push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x30);
-  bytes.push(0x1D, 0x28, 0x6B, pL, pH, 0x31, 0x50, 0x30);
-  bytes.push(...textBytes);
-  bytes.push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30);
-  bytes.push(0x1B, 0x61, 0x00);
-  return bytes;
-}
-
-function getBarcodeBytes(data){
-  const bytes = [];
-  const safeData = asciiSafe(data);
-  bytes.push(0x1B, 0x61, 0x01);      // centralizar
-  bytes.push(0x1D, 0x68, 70);        // altura
-  bytes.push(0x1D, 0x77, 2);         // largura do módulo
-  bytes.push(0x1D, 0x48, 2);         // HRI abaixo do código
-  const payload = '{B' + safeData;   // subset B, o firmware calcula o checksum
-  const payloadBytes = new TextEncoder().encode(payload);
-  bytes.push(0x1D, 0x6B, 73, payloadBytes.length, ...payloadBytes); // GS k 73 (CODE128)
-  bytes.push(0x0A);
-  bytes.push(0x1B, 0x61, 0x00);      // resetar alinhamento
-  return bytes;
-}
-
-function buildReceiptBytes(rawText){
-  const text = resolveVariables(rawText);
-  const bytes = [];
-  bytes.push(0x1B, 0x40); // reset
-  // Seleciona a code page ativa na impressora (ESC t n).
-  // n=3 é CP860 (Português) na maioria dos firmwares ESC/POS;
-  // sem este comando, os bytes acentuados seriam impressos com a tabela errada.
-  bytes.push(0x1B, 0x74, accentToggle.checked ? 0x03 : 0x00);
-
-  const lines = text.split('\n');
-  for (let line of lines){
-    const trimmed = line.trim();
-    if (trimmed.startsWith('[QR]')){
-      const qrData = trimmed.replace('[QR]', '');
-      if (qrData) bytes.push(...getQRCodeBytes(qrData), 0x0A);
-      continue;
-    }
-    if (trimmed.startsWith('[BARCODE]')){
-      const bcData = trimmed.replace('[BARCODE]', '');
-      if (bcData) bytes.push(...getBarcodeBytes(bcData));
-      continue;
-    }
-
-    const { text: processLine, isBold, isCenter, isDouble, isInvert } = parseLine(line);
-
-    bytes.push(0x1B, 0x61, isCenter ? 1 : 0);          // alinhamento
-    bytes.push(0x1B, 0x45, isBold ? 1 : 0);             // negrito
-    bytes.push(0x1D, 0x21, isDouble ? 0x11 : 0x00);     // tamanho duplo
-    bytes.push(0x1D, 0x42, isInvert ? 0x01 : 0x00);     // inverter cores
-
-    bytes.push(...encodeLine(processLine));
-    bytes.push(0x0A);
-  }
-
-  // reset final de formatação
-  bytes.push(0x1B, 0x61, 0, 0x1B, 0x45, 0, 0x1D, 0x21, 0x00, 0x1D, 0x42, 0x00);
-  bytes.push(0x0A, 0x0A, 0x0A);
-
-  if (autoCutToggle.checked){
-    bytes.push(0x1D, 0x56, 0x01); // corte parcial (mais compatível)
-  }
-  return bytes;
-}
-
-async function sendBytes(byteArray){
-  const dataArray = new Uint8Array(byteArray);
-  const CHUNK_SIZE = 100;
-  for (let i = 0; i < dataArray.length; i += CHUNK_SIZE){
-    const chunk = dataArray.slice(i, i + CHUNK_SIZE);
-    await writeFn(chunk);
-    await new Promise(resolve => setTimeout(resolve, 12));
-  }
-}
-
-async function printContent(content, { registerHistory = true } = {}){
-  if (!printCharacteristic || !writeFn){ showToast('Impressora não conectada.'); return false; }
-  try{
-    await sendBytes(buildReceiptBytes(content));
-    if (registerHistory) await addToHistory(content);
-    if (registerHistory){
-      const n = parseInt(orderNumberInput.value || '1', 10);
-      orderNumberInput.value = isNaN(n) ? 1 : n + 1;
-      await saveCounter();
-    }
-    return true;
-  }catch(error){
-    showToast('Falha ao imprimir: ' + error.message);
-    return false;
-  }
-}
-
-/* =========================================================
-   BOTÕES: IMPRIMIR / TESTE
-   ========================================================= */
-printBtn.addEventListener('click', async () => {
-  if (!textInput.value) return;
-  printBtn.disabled = true;
-  printBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Imprimindo...';
-  await printContent(textInput.value);
-  printBtn.disabled = false;
-  printBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Imprimir Cupom';
-});
-
-testBtn.addEventListener('click', async () => {
-  const testText = '[C][B]TESTE DE CONEXAO\n[C]Impressora OK!\n[C]{{data}} {{hora}}';
-  testBtn.disabled = true;
-  await printContent(testText, { registerHistory: false });
-  testBtn.disabled = false;
-});
-
-/* =========================================================
-   FILA DE IMPRESSÃO
-   ========================================================= */
-queueBtn.addEventListener('click', () => {
-  if (!textInput.value.trim()) return;
-  printQueue.push({ id: Date.now(), content: textInput.value });
-  renderQueue();
-  showToast('Cupom adicionado à fila.');
-});
-
-function renderQueue(){
-  const list = document.getElementById('queueList');
-  const countEl = document.getElementById('queueCount');
-  countEl.textContent = printQueue.length ? `(${printQueue.length})` : '';
-  printQueueBtn.disabled = printQueue.length === 0 || !printCharacteristic;
-  if (!printQueue.length){
-    list.innerHTML = '<div class="empty-msg">Nenhum cupom na fila.</div>';
-    return;
-  }
-  list.innerHTML = printQueue.map((item, idx) => `
-    <div class="list-item">
-      <div>Cupom #${idx + 1}<div class="meta">${item.content.split('\n')[0].replace(/\[.*?\]/g,'').slice(0,28)}</div></div>
-      <div class="actions">
-        <button class="mini-btn" onclick="removeFromQueue(${item.id})" title="Remover"><i class="fas fa-trash"></i></button>
-      </div>
-    </div>`).join('');
-}
-function removeFromQueue(id){
-  printQueue = printQueue.filter(i => i.id !== id);
-  renderQueue();
-}
-
-printQueueBtn.addEventListener('click', async () => {
-  printQueueBtn.disabled = true;
-  printQueueBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Imprimindo fila...';
-  const items = [...printQueue];
-  for (const item of items){
-    const ok = await printContent(item.content);
-    if (ok) removeFromQueue(item.id);
-    await new Promise(r => setTimeout(r, 400));
-  }
-  printQueueBtn.innerHTML = '<i class="fas fa-forward"></i> Imprimir Fila';
-  renderQueue();
-});
-
-/* =========================================================
-   EXPORTAR COMO PNG
-   ========================================================= */
-exportBtn.addEventListener('click', async () => {
-  const prevTransform = receiptPreview.style.transform;
-  receiptPreview.style.transform = 'none';
-  try{
-    const canvas = await html2canvas(receiptPreview, { backgroundColor: '#ffffff', scale: 2 });
-    const link = document.createElement('a');
-    link.download = 'cupom-' + Date.now() + '.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    showToast('Imagem exportada!');
-  }catch(e){
-    showToast('Erro ao exportar: ' + e.message);
-  }finally{
-    receiptPreview.style.transform = prevTransform;
-  }
-});
-
-/* =========================================================
-   ARMAZENAMENTO: TEMPLATES, HISTÓRICO, CONTADOR DE PEDIDO
-   (localStorage do navegador — este app roda como página própria,
-   então os dados ficam salvos localmente neste dispositivo/navegador)
-   ========================================================= */
-const STORAGE_PREFIX = 'printpro:';
-
-function storageAvailable(){
-  try{
-    const t = '__printpro_test__';
-    localStorage.setItem(t, '1');
-    localStorage.removeItem(t);
-    return true;
-  }catch(e){ return false; }
-}
-const STORAGE_OK = storageAvailable();
-
-async function safeStorageList(prefix){
-  if (!STORAGE_OK) return [];
-  try{
-    const full = STORAGE_PREFIX + prefix;
-    const keys = [];
-    for (let i = 0; i < localStorage.length; i++){
-      const k = localStorage.key(i);
-      if (k && k.startsWith(full)) keys.push(k.slice(STORAGE_PREFIX.length));
-    }
-    return keys;
-  }catch(e){ return []; }
-}
-async function safeStorageGet(key){
-  if (!STORAGE_OK) return null;
-  try{ return localStorage.getItem(STORAGE_PREFIX + key); }
-  catch(e){ return null; }
-}
-async function safeStorageSet(key, value){
-  if (!STORAGE_OK){ showToast('Este navegador não permite salvar dados localmente (modo privado?).'); return false; }
-  try{ localStorage.setItem(STORAGE_PREFIX + key, value); return true; }
-  catch(e){ showToast('Erro ao salvar dados: ' + e.message); return false; }
-}
-async function safeStorageDelete(key){
-  if (!STORAGE_OK) return false;
-  try{ localStorage.removeItem(STORAGE_PREFIX + key); return true; }
-  catch(e){ return false; }
-}
-
-async function refreshTemplateSelect(){
-  const sel = document.getElementById('templateSelect');
-  const keys = await safeStorageList('template:');
-  sel.innerHTML = '<option value="">Modelos salvos...</option>' +
-    keys.map(k => `<option value="${k}">${k.replace('template:', '')}</option>`).join('');
-}
-
-async function saveTemplate(){
-  const res = await openModal({
-    title: 'Salvar modelo',
-    fields: [{ id: 'name', label: 'Nome do modelo', placeholder: 'Ex: Cupom padrão' }],
-    confirmLabel: 'Salvar'
-  });
-  if (!res || !res.name) return;
-  const key = 'template:' + res.name.trim();
-  const ok = await safeStorageSet(key, textInput.value);
-  if (ok){ showToast('Modelo salvo.'); await refreshTemplateSelect(); }
-}
-
-async function loadSelectedTemplate(){
-  const sel = document.getElementById('templateSelect');
-  if (!sel.value) return;
-  const content = await safeStorageGet(sel.value);
-  if (content !== null){ textInput.value = content; updatePreview(); showToast('Modelo carregado.'); }
-}
-
-async function deleteTemplate(){
-  const sel = document.getElementById('templateSelect');
-  if (!sel.value) return;
-  await safeStorageDelete(sel.value);
-  showToast('Modelo excluído.');
-  await refreshTemplateSelect();
-}
-
-async function addToHistory(content){
-  const key = 'history:' + Date.now();
-  await safeStorageSet(key, JSON.stringify({ content, printedAt: new Date().toISOString() }));
-  const keys = await safeStorageList('history:');
-  if (keys.length > 20){
-    const sorted = keys.sort();
-    for (let i = 0; i < sorted.length - 20; i++) await safeStorageDelete(sorted[i]);
-  }
-  await refreshHistory();
-}
-
-const historyContentByKey = new Map();
-
-async function refreshHistory(){
-  const list = document.getElementById('historyList');
-  const keys = (await safeStorageList('history:')).sort().reverse();
-  if (!keys.length){
-    list.innerHTML = '<div class="empty-msg">Nenhuma impressão ainda.</div>';
-    return;
-  }
-  const items = [];
-  historyContentByKey.clear();
-  for (const key of keys.slice(0, 20)){
-    const raw = await safeStorageGet(key);
-    if (!raw) continue;
-    try{
-      const parsed = JSON.parse(raw);
-      items.push({ key, ...parsed });
-      historyContentByKey.set(key, parsed.content);
-    } catch(e){}
-  }
-  list.innerHTML = items.map(item => {
-    const date = new Date(item.printedAt);
-    const label = date.toLocaleString('pt-BR');
-    const preview = item.content.split('\n')[0].replace(/\[.*?\]/g, '').slice(0, 28);
-    return `
-      <div class="list-item">
-        <div>${escapeHtml(preview) || '(sem título)'}<div class="meta">${label}</div></div>
-        <div class="actions">
-          <button class="mini-btn" title="Reimprimir" data-reprint-key="${escapeHtml(item.key)}"><i class="fas fa-print"></i></button>
-        </div>
-      </div>`;
-  }).join('');
-}
-document.getElementById('historyList').addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-reprint-key]');
-  if (!btn) return;
-  const content = historyContentByKey.get(btn.dataset.reprintKey);
-  if (content === undefined) return;
-  textInput.value = content;
-  updatePreview();
-  showToast('Cupom carregado no editor. Clique em Imprimir.');
-});
-
-async function saveCounter(){
-  await safeStorageSet('counter:pedido', orderNumberInput.value);
-}
-async function loadCounter(){
-  const v = await safeStorageGet('counter:pedido');
-  if (v !== null) orderNumberInput.value = v;
-}
-
-/* =========================================================
-   INICIALIZAÇÃO
-   ========================================================= */
-(async function init(){
-  await refreshTemplateSelect();
-  await refreshHistory();
-  await loadCounter();
-  updatePreview();
-})();
+el('clearSel').onclick=()=>{selected.clear();renderBalls()};
+el('csv').onclick=()=>{const head=['concurso','data','dezenas','V2_melhor','V2_premio','V3_melhor','V3_premio'];const lines=[head.join(';'),...records.map(r=>[r.id,r.date,r.draw.join('-'),r.v2.best,r.v2.prize.toFixed(2),r.v3.best,r.v3.prize.toFixed(2)].join(';'))];download('lotofacil_v4.csv','text/csv;charset=utf-8','\ufeff'+lines.join('\n'))};
+el('backup').onclick=()=>download('lotofacil_v4_backup.json','application/json',JSON.stringify(records,null,2));
+function download(name,type,data){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+el('restore').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw Error();records=data;persist();render();alert('Backup restaurado.')}catch(err){alert('Arquivo de backup inválido.')}};
+el('reset').onclick=()=>{if(confirm('Apagar todos os concursos registrados? Exporte um backup antes, se necessário.')){records=[];persist();render()}};
+function showGames(id,portfolio){el(id).innerHTML=portfolio.map((g,i)=>`<p><b>Jogo ${i+1}:</b> ${g.map(n=>String(n).padStart(2,'0')).join(' ')}</p>`).join('')}
+showGames('v2view',V2);showGames('v3view',V3);renderBalls();render();
 </script>
-</body>
-</html>
+</body></html>
